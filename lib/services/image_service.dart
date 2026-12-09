@@ -2,16 +2,20 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-/// Uploads photos to Cloudinary (unsigned preset) and returns the image URL.
-/// Fill in your own values from the Cloudinary dashboard.
+/// Uploads photos and voice messages to Cloudinary (unsigned preset)
 class ImageService {
   static const _cloudName = 'cqi2wq1p';
   static const _preset = 'refind_unsigned';
 
-  static Future<String> upload(String path) async {
+  static Future<String> upload(String path) => _send(path, 'image');
+
+  /// Cloudinary stores audio under the "video" resource type.
+  static Future<String> uploadAudio(String path) => _send(path, 'video');
+
+  static Future<String> _send(String path, String type) async {
     final request = http.MultipartRequest(
       'POST',
-      Uri.parse('https://api.cloudinary.com/v1_1/$_cloudName/image/upload'),
+      Uri.parse('https://api.cloudinary.com/v1_1/$_cloudName/$type/upload'),
     )
       ..fields['upload_preset'] = _preset
       ..files.add(await http.MultipartFile.fromPath('file', path));

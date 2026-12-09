@@ -1,5 +1,5 @@
 name: refind
-description: ReFind - a lost and found app (UI only, local demo data).
+description: ReFind - a lost and found app (Firebase + Gemini matching).
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -7,17 +7,19 @@ environment:
   sdk: ^3.5.0
 
 dependencies:
-  cloud_firestore: ^6.10.0
-  firebase_auth: ^6.7.0
-  firebase_core: ^4.15.0
   flutter:
     sdk: flutter
-  http: ^1.6.0
+  firebase_core: any
+  firebase_auth: any
+  cloud_firestore: any
+  http: any
   image_picker: ^1.1.2
+  record: ^6.0.0
+  audioplayers: ^6.1.0
+  path_provider: ^2.1.4
+  flutter_local_notifications: ^19.0.0
 
 dev_dependencies:
-  flutter_test:
-    sdk: flutter
   flutter_lints: ^5.0.0
   flutter_launcher_icons: ^0.14.1
 

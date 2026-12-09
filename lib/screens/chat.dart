@@ -1,5 +1,9 @@
+import 'dart:async';
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:record/record.dart';
 
 import '../data.dart';
 import '../nav.dart';
@@ -16,21 +20,121 @@ class ChatScreen extends StatefulWidget {
   State<ChatScreen> createState() => _ChatScreenState();
 }
 
+const _emojis = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
+
+String _clock(int secs) =>
+    '${(secs ~/ 60)}:${(secs % 60).toString().padLeft(2, '0')}';
+
 class _ChatScreenState extends State<ChatScreen> {
   final _input = TextEditingController();
   final _scroll = ScrollController();
+  final _recorder = AudioRecorder();
+  Timer? _timer;
+  bool _recording = false;
+  bool _hasText = false;
+  int _secs = 0;
 
   @override
   void initState() {
     super.initState();
+    store.activeChatId = widget.conversation.id;
+    _input.addListener(() {
+      final has = _input.text.trim().isNotEmpty;
+      if (has != _hasText) setState(() => _hasText = has);
+    });
     _toBottom(animate: false);
   }
 
   @override
   void dispose() {
+    if (store.activeChatId == widget.conversation.id) store.activeChatId = null;
+    _timer?.cancel();
+    unawaited(_recorder.dispose());
     _input.dispose();
     _scroll.dispose();
     super.dispose();
+  }
+
+  Future<void> _startRecording() async {
+    try {
+      if (!await _recorder.hasPermission()) {
+        if (mounted)
+          showMessage(context, 'Allow the microphone to send voice.');
+        return;
+      }
+      final dir = await getTemporaryDirectory();
+      final path =
+          '${dir.path}/voice_${DateTime.now().millisecondsSinceEpoch}.m4a';
+      await _recorder.start(const RecordConfig(encoder: AudioEncoder.aacLc),
+          path: path);
+      _secs = 0;
+      _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted) setState(() => _secs++);
+      });
+      if (mounted) setState(() => _recording = true);
+    } catch (_) {
+      if (mounted) showMessage(context, 'Could not start recording.');
+    }
+  }
+
+  Future<void> _stopRecording({required bool send}) async {
+    _timer?.cancel();
+    final secs = _secs;
+    String? path;
+    try {
+      path = await _recorder.stop();
+    } catch (_) {}
+    if (mounted) {
+      setState(() {
+        _recording = false;
+        _secs = 0;
+      });
+    }
+    if (!send || path == null || secs < 1) return;
+    try {
+      if (mounted) showMessage(context, 'Sending voice message…');
+      final url = await ImageService.uploadAudio(path);
+      await store.send(widget.conversation, '', audioUrl: url, audioSecs: secs);
+      _toBottom();
+    } catch (_) {
+      if (mounted) showMessage(context, 'Could not send the voice message.');
+    }
+  }
+
+  void _react(ChatMessage m) {
+    if (m.id.isEmpty) return;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheet) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 12),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              for (final e in _emojis)
+                GestureDetector(
+                  onTap: () {
+                    Navigator.of(sheet).pop();
+                    store.react(widget.conversation, m, e);
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: m.reactions[store.uid] == e
+                        ? const BoxDecoration(
+                            color: C.tan, shape: BoxShape.circle)
+                        : null,
+                    child: Text(e, style: const TextStyle(fontSize: 30)),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   void _toBottom({bool animate = true}) {
@@ -96,7 +200,10 @@ class _ChatScreenState extends State<ChatScreen> {
                   controller: _scroll,
                   padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
                   itemCount: c.messages.length,
-                  itemBuilder: (context, i) => _Bubble(message: c.messages[i]),
+                  itemBuilder: (context, i) => _Bubble(
+                    message: c.messages[i],
+                    onReact: () => _react(c.messages[i]),
+                  ),
                 ),
               ),
               Row(
@@ -132,9 +239,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 children: [
                   Text(c.name, style: sans(16, weight: FontWeight.w700)),
                   Text(
-                    c.report == null
-                        ? c.tag
-                        : 'Reporter · ${c.report!.title}',
+                    c.report == null ? c.tag : 'Reporter · ${c.report!.title}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: sans(12, color: C.muted),
@@ -174,8 +279,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   children: [
                     Text(c.report!.title,
                         style: sans(14, weight: FontWeight.w700)),
-                    Text(_statusLine(c.tag),
-                        style: sans(12, color: C.muted)),
+                    Text(_statusLine(c.tag), style: sans(12, color: C.muted)),
                   ],
                 ),
               ),
@@ -185,7 +289,53 @@ class _ChatScreenState extends State<ChatScreen> {
         ),
       );
 
-  Widget _inputBar() => Padding(
+  Widget _recordingBar() => Padding(
+        padding: const EdgeInsets.fromLTRB(8, 8, 16, 10),
+        child: Row(
+          children: [
+            IconButton(
+              onPressed: () => _stopRecording(send: false),
+              icon: const Icon(Icons.delete_outline, color: C.muted),
+            ),
+            Expanded(
+              child: Container(
+                height: 48,
+                padding: const EdgeInsets.symmetric(horizontal: 18),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(color: C.border),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.fiber_manual_record,
+                        color: Colors.red, size: 14),
+                    const SizedBox(width: 10),
+                    Text('Recording  ${_clock(_secs)}', style: sans(15)),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            GestureDetector(
+              onTap: () => _stopRecording(send: true),
+              child: Container(
+                width: 48,
+                height: 48,
+                decoration: const BoxDecoration(
+                  color: C.primary,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.arrow_upward, color: Colors.white),
+              ),
+            ),
+          ],
+        ),
+      );
+
+  Widget _inputBar() => _recording ? _recordingBar() : _typingBar();
+
+  Widget _typingBar() => Padding(
         padding: const EdgeInsets.fromLTRB(8, 8, 16, 10),
         child: Row(
           children: [
@@ -230,7 +380,7 @@ class _ChatScreenState extends State<ChatScreen> {
             ),
             const SizedBox(width: 8),
             GestureDetector(
-              onTap: _send,
+              onTap: _hasText ? _send : _startRecording,
               child: Container(
                 width: 48,
                 height: 48,
@@ -238,7 +388,8 @@ class _ChatScreenState extends State<ChatScreen> {
                   color: C.primary,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.arrow_upward, color: Colors.white),
+                child: Icon(_hasText ? Icons.arrow_upward : Icons.mic,
+                    color: Colors.white),
               ),
             ),
           ],
@@ -246,10 +397,138 @@ class _ChatScreenState extends State<ChatScreen> {
       );
 }
 
+/// Emoji chips under a message: the emoji and how many people used it.
+Widget _reactions(ChatMessage m) {
+  final counts = <String, int>{};
+  for (final e in m.reactions.values) {
+    counts[e] = (counts[e] ?? 0) + 1;
+  }
+  final mine = m.reactions[store.uid];
+  return Padding(
+    padding: const EdgeInsets.only(top: 4),
+    child: Wrap(
+      spacing: 4,
+      children: [
+        for (final e in counts.entries)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: e.key == mine ? C.primary : C.border),
+            ),
+            child: Text(e.value > 1 ? '${e.key} ${e.value}' : e.key,
+                style: sans(13)),
+          ),
+      ],
+    ),
+  );
+}
+
+class _VoiceBubble extends StatefulWidget {
+  const _VoiceBubble(
+      {required this.url, required this.secs, required this.mine});
+
+  final String url;
+  final int secs;
+  final bool mine;
+
+  @override
+  State<_VoiceBubble> createState() => _VoiceBubbleState();
+}
+
+class _VoiceBubbleState extends State<_VoiceBubble> {
+  final _player = AudioPlayer();
+  final List<StreamSubscription<dynamic>> _subs = [];
+  PlayerState _state = PlayerState.stopped;
+  Duration _pos = Duration.zero;
+  Duration? _total;
+
+  @override
+  void initState() {
+    super.initState();
+    _subs.addAll([
+      _player.onPlayerStateChanged.listen((s) {
+        if (mounted) setState(() => _state = s);
+      }),
+      _player.onPositionChanged.listen((p) {
+        if (mounted) setState(() => _pos = p);
+      }),
+      _player.onDurationChanged.listen((d) {
+        if (mounted) setState(() => _total = d);
+      }),
+      _player.onPlayerComplete.listen((_) {
+        if (mounted) setState(() => _pos = Duration.zero);
+      }),
+    ]);
+  }
+
+  @override
+  void dispose() {
+    for (final s in _subs) {
+      s.cancel();
+    }
+    _player.dispose();
+    super.dispose();
+  }
+
+  Future<void> _toggle() async {
+    try {
+      if (_state == PlayerState.playing) {
+        await _player.pause();
+      } else if (_state == PlayerState.paused) {
+        await _player.resume();
+      } else {
+        await _player.play(UrlSource(widget.url));
+      }
+    } catch (_) {
+      if (mounted) showMessage(context, 'Could not play this voice message.');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final playing = _state == PlayerState.playing;
+    final total = _total ?? Duration(seconds: widget.secs);
+    final progress = total.inMilliseconds == 0
+        ? 0.0
+        : (_pos.inMilliseconds / total.inMilliseconds).clamp(0.0, 1.0);
+    final fg = widget.mine ? Colors.white : C.primary;
+    final shown = (playing || _pos > Duration.zero) ? _pos : total;
+    return SizedBox(
+      width: 210,
+      child: Row(
+        children: [
+          GestureDetector(
+            onTap: _toggle,
+            child: Icon(playing ? Icons.pause_circle : Icons.play_circle,
+                color: fg, size: 38),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: LinearProgressIndicator(
+              value: progress.toDouble(),
+              minHeight: 4,
+              backgroundColor: widget.mine ? Colors.white24 : C.tan,
+              valueColor: AlwaysStoppedAnimation<Color>(fg),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            _clock(shown.inSeconds),
+            style: sans(12, color: widget.mine ? Colors.white : C.muted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Bubble extends StatelessWidget {
-  const _Bubble({required this.message});
+  const _Bubble({required this.message, required this.onReact});
 
   final ChatMessage message;
+  final VoidCallback onReact;
 
   @override
   Widget build(BuildContext context) {
@@ -263,7 +542,17 @@ class _Bubble extends StatelessWidget {
     );
 
     final Widget bubble;
-    if (m.hasPhoto) {
+    if (m.hasAudio) {
+      bubble = Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: m.mine ? C.primary : Colors.white,
+          borderRadius: radius,
+          border: m.mine ? null : Border.all(color: C.border),
+        ),
+        child: _VoiceBubble(url: m.audioUrl!, secs: m.audioSecs, mine: m.mine),
+      );
+    } else if (m.hasPhoto) {
       bubble = Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
@@ -313,7 +602,8 @@ class _Bubble extends StatelessWidget {
             crossAxisAlignment:
                 m.mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
             children: [
-              bubble,
+              GestureDetector(onLongPress: onReact, child: bubble),
+              if (m.reactions.isNotEmpty) _reactions(m),
               const SizedBox(height: 5),
               Text(
                 m.mine ? '${m.time} · Sent' : m.time,
