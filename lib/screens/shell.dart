@@ -40,6 +40,7 @@ class Shell extends StatelessWidget {
 
 class _NavItem {
   const _NavItem(this.icon, this.activeIcon, this.label);
+
   final IconData icon;
   final IconData activeIcon;
   final String label;
@@ -60,61 +61,90 @@ class _NavBar extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) => Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(top: BorderSide(color: C.border)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(6, 8, 6, 6),
-            child: Row(
-              children: [
-                for (var i = 0; i < _items.length; i++)
-                  Expanded(
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => onTap(i),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          AnimatedContainer(
-                            duration: const Duration(milliseconds: 180),
-                            width: 54,
-                            height: 30,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: i == index ? C.tan : Colors.transparent,
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            child: Icon(
-                              i == index
-                                  ? _items[i].activeIcon
-                                  : _items[i].icon,
-                              size: 24,
-                              color: i == index ? C.primary : C.muted,
-                            ),
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final screenWidth = constraints.maxWidth;
+        final isSmallScreen = screenWidth < 380;
+
+        final iconSize = (screenWidth * 0.065).clamp(21.0, 25.0);
+
+        return Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            border: Border(top: BorderSide(color: C.border)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: isSmallScreen ? 4 : 10,
+                vertical: 8,
+              ),
+              child: Row(
+                children: [
+                  for (var i = 0; i < _items.length; i++)
+                    Expanded(
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => onTap(i),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 3,
+                            horizontal: 4,
                           ),
-                          const SizedBox(height: 3),
-                          Text(
-                            _items[i].label,
-                            maxLines: 1,
-                            style: sans(
-                              11,
-                              weight: i == index
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
-                              color: i == index ? C.ink : C.muted,
-                            ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              AnimatedContainer(
+                                duration: const Duration(milliseconds: 180),
+                                curve: Curves.easeInOut,
+                                width: 42,
+                                height: 34,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color:
+                                      i == index ? C.tan : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                child: Icon(
+                                  i == index
+                                      ? _items[i].activeIcon
+                                      : _items[i].icon,
+                                  size: iconSize,
+                                  color: i == index ? C.primary : C.muted,
+                                ),
+                              ),
+                              const SizedBox(height: 5),
+                              SizedBox(
+                                width: double.infinity,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    _items[i].label,
+                                    maxLines: 1,
+                                    softWrap: false,
+                                    style: sans(
+                                      10,
+                                      weight: i == index
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                      color: i == index ? C.ink : C.muted,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
-      );
+        );
+      },
+    );
+  }
 }

@@ -13,12 +13,33 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> {
+class _SplashScreenState extends State<SplashScreen>
+    with SingleTickerProviderStateMixin {
+  int _activeDot = 0;
+
+  late final AnimationController _dotController;
+
   @override
   void initState() {
     super.initState();
+
+    _dotController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 450),
+    )..addStatusListener((status) {
+        if (status == AnimationStatus.completed) {
+          setState(() {
+            _activeDot = (_activeDot + 1) % 3;
+          });
+          _dotController.forward(from: 0);
+        }
+      });
+
+    _dotController.forward();
+
     Future<void>.delayed(const Duration(milliseconds: 2200), () {
       if (!mounted) return;
+
       Navigator.of(context).pushReplacement(
         PageRouteBuilder<void>(
           transitionDuration: const Duration(milliseconds: 400),
@@ -33,6 +54,27 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   @override
+  void dispose() {
+    _dotController.dispose();
+    super.dispose();
+  }
+
+  Widget _buildDot(int index) {
+    final active = _activeDot == index;
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeInOut,
+      width: active ? 9 : 6,
+      height: active ? 9 : 6,
+      decoration: BoxDecoration(
+        color: active ? C.primary : C.primary.withValues(alpha: 0.3),
+        shape: BoxShape.circle,
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: C.splash,
         body: SafeArea(
@@ -43,22 +85,19 @@ class _SplashScreenState extends State<SplashScreen> {
               const SizedBox(height: 28),
               Text('ReFind', style: serif(40)),
               const SizedBox(height: 14),
-              Text('Lost Today, Found Tomorrow.',
-                  style: sans(15, color: C.muted)),
+              Text(
+                'Lost Today, Found Tomorrow.',
+                style: sans(15, color: C.muted),
+              ),
               const Spacer(flex: 6),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  for (var i = 0; i < 3; i++)
-                    Container(
-                      width: 5,
-                      height: 5,
-                      margin: const EdgeInsets.symmetric(horizontal: 3),
-                      decoration: const BoxDecoration(
-                        color: C.primary,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
+                  _buildDot(0),
+                  const SizedBox(width: 7),
+                  _buildDot(1),
+                  const SizedBox(width: 7),
+                  _buildDot(2),
                 ],
               ),
               const SizedBox(height: 40),
