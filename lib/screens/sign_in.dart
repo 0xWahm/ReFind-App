@@ -17,6 +17,7 @@ class _SignInScreenState extends State<SignInScreen> {
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
+  final _confirm = TextEditingController();
   bool _hidden = true;
   bool _signUp = false;
   bool _busy = false;
@@ -26,6 +27,7 @@ class _SignInScreenState extends State<SignInScreen> {
     _name.dispose();
     _email.dispose();
     _password.dispose();
+    _confirm.dispose();
     super.dispose();
   }
 
@@ -135,10 +137,9 @@ class _SignInScreenState extends State<SignInScreen> {
                               suffix: const Icon(Icons.mail_outline,
                                   color: C.muted, size: 20),
                             ),
-                            validator: (v) =>
-                                (v == null || !v.contains('@'))
-                                    ? 'Enter a valid email'
-                                    : null,
+                            validator: (v) => (v == null || !v.contains('@'))
+                                ? 'Enter a valid email'
+                                : null,
                           ),
                         ),
                         const SizedBox(height: 20),
@@ -167,6 +168,25 @@ class _SignInScreenState extends State<SignInScreen> {
                                 : null,
                           ),
                         ),
+                        if (_signUp) ...[
+                          const SizedBox(height: 20),
+                          Labeled(
+                            'Confirm password',
+                            TextFormField(
+                              controller: _confirm,
+                              obscureText: _hidden,
+                              style: sans(15),
+                              decoration: fieldDecoration(
+                                hint: 'Repeat the password',
+                                suffix: const Icon(Icons.lock_outline,
+                                    color: C.muted, size: 20),
+                              ),
+                              validator: (v) => v != _password.text
+                                  ? 'Passwords do not match'
+                                  : null,
+                            ),
+                          ),
+                        ],
                         Align(
                           alignment: Alignment.centerRight,
                           child: TextButton(
@@ -192,7 +212,8 @@ class _SignInScreenState extends State<SignInScreen> {
                             Padding(
                               padding:
                                   const EdgeInsets.symmetric(horizontal: 14),
-                              child: Text('or', style: sans(13, color: C.muted)),
+                              child:
+                                  Text('or', style: sans(13, color: C.muted)),
                             ),
                             const Expanded(child: Divider(color: C.border)),
                           ],
@@ -232,7 +253,10 @@ class _SignInScreenState extends State<SignInScreen> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 20, top: 8),
                 child: GestureDetector(
-                  onTap: () => setState(() => _signUp = !_signUp),
+                  onTap: () => setState(() {
+                    _signUp = !_signUp;
+                    _confirm.clear();
+                  }),
                   behavior: HitTestBehavior.opaque,
                   child: Padding(
                     padding: const EdgeInsets.all(8),
@@ -241,8 +265,9 @@ class _SignInScreenState extends State<SignInScreen> {
                         style: sans(13, color: C.muted),
                         children: [
                           TextSpan(
-                              text:
-                                  _signUp ? 'Have an account? ' : 'New to ReFind? '),
+                              text: _signUp
+                                  ? 'Have an account? '
+                                  : 'New to ReFind? '),
                           TextSpan(
                             text: _signUp ? 'Sign in' : 'Create an account',
                             style: sans(13,

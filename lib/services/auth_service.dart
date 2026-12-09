@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 /// Email/password sign in with Firebase Auth.
 class AuthService {
@@ -18,10 +19,23 @@ class AuthService {
     await user.reload();
   }
 
-  /// Google sign in (opens a Google page in the browser, handled by Firebase).
+  /// Google sign in with the phone's own Google account picker.
   static Future<void> signInWithGoogle() async {
-    final cred = await _auth.signInWithProvider(GoogleAuthProvider());
+    final account = await GoogleSignIn().signIn();
+    if (account == null) {
+      throw FirebaseAuthException(code: 'canceled', message: 'Cancelled');
+    }
+    final tokens = await account.authentication;
+    final cred = await _auth.signInWithCredential(GoogleAuthProvider.credential(
+      accessToken: tokens.accessToken,
+      idToken: tokens.idToken,
+    ));
     final user = cred.user!;
+    if ((user.displayName ?? '').trim().isEmpty &&
+        (account.displayName ?? '').trim().isNotEmpty) {
+      await user.updateDisplayName(account.displayName);
+      await user.reload();
+    }
     if (cred.additionalUserInfo?.isNewUser ?? false) {
       await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
         'name': user.displayName ?? '',
@@ -37,7 +51,12 @@ class AuthService {
   static Future<void> resetPassword(String email) =>
       _auth.sendPasswordResetEmail(email: email);
 
-  static Future<void> signOut() => _auth.signOut();
+  static Future<void> signOut() async {
+    try {
+      await GoogleSignIn().signOut();
+    } catch (_) {}
+    await _auth.signOut();
+  }
 
   /// Turns a Firebase error into a short message for the user.
   static String message(Object e) {

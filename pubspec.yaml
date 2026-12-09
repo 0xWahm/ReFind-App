@@ -14,6 +14,7 @@ dependencies:
   cloud_firestore: any
   http: any
   image_picker: ^1.1.2
+  google_sign_in: ^6.2.1
   record: ^6.0.0
   audioplayers: ^6.1.0
   path_provider: ^2.1.4

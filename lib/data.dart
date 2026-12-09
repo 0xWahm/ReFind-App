@@ -305,7 +305,13 @@ class AppStore extends ChangeNotifier {
 
   User? get _user => FirebaseAuth.instance.currentUser;
   String get uid => _user?.uid ?? '';
-  String get userName => _user?.displayName ?? '';
+  String get userName {
+    final n = _user?.displayName;
+    if (n != null && n.trim().isNotEmpty) return n;
+    final e = _user?.email ?? '';
+    return e.contains('@') ? e.split('@').first : '';
+  }
+
   String get firstName => userName.split(' ').first;
   String get userEmail => _user?.email ?? '';
   String get joined {
@@ -423,6 +429,7 @@ class AppStore extends ChangeNotifier {
               ? 'New possible match'
               : 'Possible match for ${mineReport.title}',
           'A $score% match was found. Tap to review it.',
+          payload: mineReport == null ? null : 'match:${mineReport.id}',
         );
       }
     }
@@ -626,6 +633,7 @@ class AppStore extends ChangeNotifier {
         NotificationService.instance.show(
           'New message from ${names[other] ?? 'User'}',
           (m['lastMessage'] ?? 'Sent you a message') as String,
+          payload: 'chat:${d.id}',
         );
       }
       _lastUnread[d.id] = unread;

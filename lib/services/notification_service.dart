@@ -5,6 +5,10 @@ class NotificationService {
   NotificationService._();
   static final instance = NotificationService._();
 
+  /// Called with the payload ("chat:<id>" or "match:<reportId>") when a
+  /// notification is tapped.
+  static void Function(String payload)? onTap;
+
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _ready = false;
   int _id = 0;
@@ -12,7 +16,13 @@ class NotificationService {
   Future<void> init() async {
     try {
       const android = AndroidInitializationSettings('@mipmap/ic_launcher');
-      await _plugin.initialize(const InitializationSettings(android: android));
+      await _plugin.initialize(
+        const InitializationSettings(android: android),
+        onDidReceiveNotificationResponse: (response) {
+          final payload = response.payload;
+          if (payload != null && payload.isNotEmpty) onTap?.call(payload);
+        },
+      );
       await _plugin
           .resolvePlatformSpecificImplementation<
               AndroidFlutterLocalNotificationsPlugin>()
@@ -23,7 +33,7 @@ class NotificationService {
     }
   }
 
-  Future<void> show(String title, String body) async {
+  Future<void> show(String title, String body, {String? payload}) async {
     if (!_ready) return;
     const details = NotificationDetails(
       android: AndroidNotificationDetails(
@@ -35,7 +45,7 @@ class NotificationService {
       ),
     );
     try {
-      await _plugin.show(_id++, title, body, details);
+      await _plugin.show(_id++, title, body, details, payload: payload);
     } catch (_) {}
   }
 }

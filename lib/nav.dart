@@ -7,6 +7,33 @@ import 'screens/matches.dart';
 import 'screens/messages.dart';
 import 'screens/new_report.dart';
 
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+
+/// Opens the right screen when a phone notification is tapped.
+/// [payload] is "chat:<chatId>" or "match:<reportId>".
+void openFromNotification(String payload) {
+  final context = navigatorKey.currentContext;
+  final i = payload.indexOf(':');
+  if (context == null || i < 0) return;
+  final kind = payload.substring(0, i);
+  final id = payload.substring(i + 1);
+  if (kind == 'chat') {
+    for (final c in store.conversations) {
+      if (c.id == id) {
+        openChat(context, c);
+        return;
+      }
+    }
+  } else if (kind == 'match') {
+    for (final r in store.mine) {
+      if (r.id == id) {
+        openMatches(context, r);
+        return;
+      }
+    }
+  }
+}
+
 /// Currently selected bottom tab (0 Home, 1 Search, 2 My Reports,
 /// 3 Notifications, 4 Profile).
 final ValueNotifier<int> tabIndex = ValueNotifier<int>(0);
