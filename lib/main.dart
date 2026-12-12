@@ -35,4 +35,3 @@ class ReFindApp extends StatelessWidget {
         home: const SplashScreen(),
       );
 }
-  

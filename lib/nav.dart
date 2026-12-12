@@ -10,7 +10,7 @@ import 'screens/new_report.dart';
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 /// Opens the right screen when a phone notification is tapped.
-/// [payload] is "chat:<chatId>" or "match:<reportId>".
+/// [payload] is "chat:chatId" or "match:reportId".
 void openFromNotification(String payload) {
   final context = navigatorKey.currentContext;
   final i = payload.indexOf(':');

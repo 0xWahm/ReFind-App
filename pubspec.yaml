@@ -19,8 +19,10 @@ dependencies:
   audioplayers: ^6.1.0
   path_provider: ^2.1.4
   flutter_local_notifications: ^19.0.0
-
+  
 dev_dependencies:
+  flutter_test:
+    sdk: flutter
   flutter_lints: ^5.0.0
   flutter_launcher_icons: ^0.14.1
 

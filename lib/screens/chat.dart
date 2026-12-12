@@ -58,8 +58,9 @@ class _ChatScreenState extends State<ChatScreen> {
   Future<void> _startRecording() async {
     try {
       if (!await _recorder.hasPermission()) {
-        if (mounted)
+        if (mounted) {
           showMessage(context, 'Allow the microphone to send voice.');
+        }
         return;
       }
       final dir = await getTemporaryDirectory();

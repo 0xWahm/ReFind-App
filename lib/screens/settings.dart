@@ -27,7 +27,8 @@ class SettingsScreen extends StatelessWidget {
     try {
       await AuthService.resetPassword(store.userEmail);
       if (context.mounted) {
-        showMessage(context, 'We sent a password reset link to ${store.userEmail}');
+        showMessage(
+            context, 'We sent a password reset link to ${store.userEmail}');
       }
     } catch (e) {
       if (context.mounted) showMessage(context, AuthService.message(e));
@@ -95,25 +96,33 @@ class SettingsScreen extends StatelessWidget {
                       const NoteCard(
                         icon: Icons.shield_outlined,
                         title: "You're in control.",
-                        text: 'Choose what you share and how you hear from ReFind.',
+                        text:
+                            'Choose what you share and how you hear from ReFind.',
                       ),
                       const _Section('NOTIFICATIONS'),
                       _Card([
-                        _Toggle('Possible match alerts',
-                            'When a find looks like your lost item', 'matchAlerts'),
-                        _Toggle('New messages',
-                            'Replies and photos from reporters', 'messageAlerts'),
+                        _Toggle(
+                            'Possible match alerts',
+                            'When a find looks like your lost item',
+                            'matchAlerts'),
+                        _Toggle(
+                            'New messages',
+                            'Replies and photos from reporters',
+                            'messageAlerts'),
                         _Toggle('Report updates',
                             "Changes to your report's status", 'updateAlerts',
                             last: true),
                       ]),
                       const _Section('PRIVACY & LOCATION'),
                       _Card([
-                        _Toggle('Approximate location',
-                            'Use your area to show nearby reports', 'approxLocation'),
+                        _Toggle(
+                            'Approximate location',
+                            'Use your area to show nearby reports',
+                            'approxLocation'),
                         _Toggle('Show email on profile',
                             'Your email stays hidden when off', 'showEmail'),
-                        _Toggle('Read receipts',
+                        _Toggle(
+                            'Read receipts',
                             'Let people see when you\'ve read a message',
                             'readReceipts',
                             last: true),
@@ -206,7 +215,8 @@ BoxDecoration _divider(bool last) => BoxDecoration(
     );
 
 class _Toggle extends StatelessWidget {
-  const _Toggle(this.title, this.subtitle, this.settingKey, {this.last = false});
+  const _Toggle(this.title, this.subtitle, this.settingKey,
+      {this.last = false});
   final String title;
   final String subtitle;
   final String settingKey;
@@ -231,7 +241,7 @@ class _Toggle extends StatelessWidget {
             Switch(
               value: store.setting(settingKey),
               onChanged: (v) => store.setSetting(settingKey, v),
-              activeColor: Colors.white,
+              activeThumbColor: Colors.white,
               activeTrackColor: C.primary,
               inactiveThumbColor: Colors.white,
               inactiveTrackColor: C.tan,

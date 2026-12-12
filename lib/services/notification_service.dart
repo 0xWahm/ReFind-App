@@ -5,7 +5,7 @@ class NotificationService {
   NotificationService._();
   static final instance = NotificationService._();
 
-  /// Called with the payload ("chat:<id>" or "match:<reportId>") when a
+  /// Called with the payload ("chat:id" or "match:reportId") when a
   /// notification is tapped.
   static void Function(String payload)? onTap;
 

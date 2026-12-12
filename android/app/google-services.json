@@ -22,6 +22,14 @@
           }
         },
         {
+          "client_id": "161527215239-p0p5q1atpjjaa0gunpj482r85h3fpnmo.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.refind",
+            "certificate_hash": "156ccd0905af39b8af32cba55ae7d02c8ad5f6c2"
+          }
+        },
+        {
           "client_id": "161527215239-6684ju2kfi5che6qr3spgqdfljn8co4e.apps.googleusercontent.com",
           "client_type": 3
         }

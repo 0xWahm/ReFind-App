@@ -263,7 +263,8 @@ class SectionTitle extends StatelessWidget {
 }
 
 class NoteCard extends StatelessWidget {
-  const NoteCard({super.key, required this.icon, required this.text, this.title});
+  const NoteCard(
+      {super.key, required this.icon, required this.text, this.title});
   final IconData icon;
   final String? title;
   final String text;
@@ -456,7 +457,11 @@ class ReportCard extends StatelessWidget {
 /// Horizontal card used in lists.
 class ReportRow extends StatelessWidget {
   const ReportRow(this.report,
-      {super.key, this.metaOverride, this.onTap, this.thumb = 76, this.trailing});
+      {super.key,
+      this.metaOverride,
+      this.onTap,
+      this.thumb = 76,
+      this.trailing});
 
   final Report report;
   final String? metaOverride;
@@ -514,7 +519,8 @@ class ReportRow extends StatelessWidget {
 // Inputs
 // ---------------------------------------------------------------------------
 
-InputDecoration fieldDecoration({String? hint, Widget? suffix, Widget? prefix}) {
+InputDecoration fieldDecoration(
+    {String? hint, Widget? suffix, Widget? prefix}) {
   OutlineInputBorder border(Color color) => OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide(color: color),
@@ -570,7 +576,7 @@ class DropdownBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DropdownButtonFormField<String>(
-        value: value,
+        initialValue: value,
         isExpanded: true,
         validator: validator,
         icon: const Icon(Icons.keyboard_arrow_down, color: C.muted),
